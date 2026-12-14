@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b132b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Feliz Natal" />
+  <title>Feliz Natal! 🎄🐱</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: radial-gradient(circle at 50% 20%, #1c2541 0%, #0b132b 70%, #050814 100%);
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    canvas#snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    header {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      padding: 18px 16px 6px;
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      color: #ffd166;
+      text-shadow: 0 0 18px rgba(255, 209, 102, 0.55);
+      letter-spacing: 0.5px;
+    }
+    header p {
+      font-size: clamp(0.9rem, 2.8vw, 1.1rem);
+      color: #dbe7f4;
+      margin-top: 4px;
+      opacity: 0.9;
+    }
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 820px;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 10px;
+    }
+    .ground {
+      position: absolute;
+      bottom: 0;
+      left: -10%;
+      width: 120%;
+      height: 18%;
+      background: linear-gradient(180deg, #ffffff 0%, #dce6f2 100%);
+      border-top-left-radius: 50% 35px;
+      border-top-right-radius: 50% 35px;
+      box-shadow: 0 -6px 25px rgba(255, 255, 255, 0.18);
+      z-index: 1;
+    }
+    .scene-svg {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      max-height: 68dvh;
+      overflow: visible;
+    }
+    .tree-group, .cat-group {
+      cursor: pointer;
+    }
+    .star-top {
+      transform-origin: 210px 68px;
+      animation: starPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes starPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 8px #ffd166); }
+      50% { transform: scale(1.13) rotate(6deg); filter: drop-shadow(0 0 18px #fff3b0); }
+    }
+    .waving-arm {
+      transform-origin: 538px 342px;
+      animation: waveNormal 1.5s ease-in-out infinite;
+    }
+    .waving-arm.fast {
+      animation: waveFast 0.35s ease-in-out infinite;
+    }
+    @keyframes waveNormal {
+      0%, 100% { transform: rotate(-8deg); }
+      50% { transform: rotate(28deg); }
+    }
+    @keyframes waveFast {
+      0%, 100% { transform: rotate(-16deg); }
+      50% { transform: rotate(36deg); }
+    }
+    .cat-tail {
+      transform-origin: 545px 415px;
+      animation: tailSway 2.8s ease-in-out infinite;
+    }
+    @keyframes tailSway {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(10deg); }
+    }
+    .speech-bubble {
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .controls {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(11, 19, 43, 0.72);
+      backdrop-filter: blur(10px);
+      width: 100%;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    button {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+    button:active {
+      transform: scale(0.95);
+    }
+    button.primary {
+      background: linear-gradient(135deg, #e63946, #d90429);
+      border-color: #ff758f;
+      box-shadow: 0 4px 14px rgba(217, 4, 41, 0.4);
+    }
+    button.install-btn {
+      background: linear-gradient(135deg, #2b9348, #55a630);
+      border-color: #80b918;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <header>
+    <h1>Feliz Natal! 🎄✨</h1>
+    <p>Toque no gatinho ou na árvore para interagir</p>
+  </header>
+
+  <main class="stage">
+    <div class="ground"></div>
+    <svg class="scene-svg" viewBox="0 0 700 480" xmlns="http://www.w3.org/2000/svg">
+      <!-- Lua -->
+      <circle cx="95" cy="65" r="28" fill="#fefae0" opacity="0.92" />
+      <circle cx="107" cy="57" r="24" fill="#131c36" />
+
+      <!-- Árvore de Natal -->
+      <g class="tree-group" id="treeGroup">
+        <!-- Tronco -->
+        <rect x="188" y="375" width="44" height="65" rx="6" fill="#5c3a21" />
+        <!-- Camadas -->
+        <polygon points="210,245 75,385 345,385" fill="#1b4332" />
+        <polygon points="210,180 100,305 320,305" fill="#2d6a4f" />
+        <polygon points="210,120 125,230 295,230" fill="#40916c" />
+        <polygon points="210,68 150,160 270,160" fill="#52b788" />
+
+        <!-- Estrela -->
+        <polygon class="star-top" points="210,36 218,56 240,58 223,72 228,93 210,82 192,93 197,72 180,58 202,56" fill="#ffd166" />
+
+        <!-- Presentes -->
+        <g>
+          <rect x="105" y="395" width="52" height="44" rx="5" fill="#e63946" />
+          <rect x="126" y="395" width="10" height="44" fill="#ffd166" />
+          <rect x="105" y="412" width="52" height="10" fill="#ffd166" />
+        </g>
+        <g>
+          <rect x="255" y="390" width="60" height="50" rx="5" fill="#4361ee" />
+          <rect x="280" y="390" width="10" height="50" fill="#ffbe0b" />
+          <rect x="255" y="410" width="60" height="10" fill="#ffbe0b" />
+        </g>
+
+        <!-- Container das Luzes -->
+        <g id="treeLights"></g>
+      </g>
+
+      <!-- Gatinho -->
+      <g class="cat-group" id="catGroup">
+        <!-- Balão de fala -->
+        <g class="speech-bubble" id="speechBubble">
+          <rect x="375" y="125" width="230" height="48" rx="22" fill="#ffffff" />
+          <polygon points="480,173 494,173 485,188" fill="#ffffff" />
+          <text id="speechText" x="490" y="155" text-anchor="middle" fill="#1d1e2c" font-size="17" font-weight="700">Miau! Feliz Natal! 🎅</text>
+        </g>
+
+        <!-- Rabinho -->
+        <path class="cat-tail" d="M 545 415 Q 605 395 595 345" fill="none" stroke="#f4a261" stroke-width="16" stroke-linecap="round" />
+
+        <!-- Braço direito acenando -->
+        <g class="waving-arm" id="wavingArm">
+          <line x1="538" y1="342" x2="588" y2="288" stroke="#f4a261" stroke-width="22" stroke-linecap="round" />
+          <circle cx="590" cy="285" r="14" fill="#ffffff" />
+          <circle cx="590" cy="286" r="5.5" fill="#ffafcc" />
+        </g>
+
+        <!-- Corpo -->
+        <ellipse cx="495" cy="382" rx="52" ry="62" fill="#f4a261" />
+        <ellipse cx="495" cy="388" rx="31" ry="42" fill="#fff3e0" />
+
+        <!-- Pés -->
+        <ellipse cx="470" cy="436" rx="18" ry="11" fill="#ffffff" />
+        <ellipse cx="520" cy="436" rx="18" ry="11" fill="#ffffff" />
+
+        <!-- Braço esquerdo -->
+        <ellipse cx="452" cy="368" rx="13" ry="22" fill="#f4a261" />
+        <circle cx="452" cy="384" r="11" fill="#ffffff" />
+
+        <!-- Cachecol -->
+        <rect x="456" y="324" width="78" height="18" rx="9" fill="#d90429" />
+        <rect x="510" y="335" width="16" height="36" rx="6" fill="#d90429" />
+        <rect x="510" y="352" width="16" height="5" fill="#2b9348" />
+
+        <!-- Cabeça -->
+        <ellipse cx="495" cy="282" rx="58" ry="49" fill="#f4a261" />
+
+        <!-- Orelhas -->
+        <polygon points="445,256 472,240 450,204" fill="#f4a261" />
+        <polygon points="545,256 518,240 540,204" fill="#f4a261" />
+        <polygon points="451,252 468,242 453,216" fill="#ffafcc" />
+        <polygon points="539,252 522,242 537,216" fill="#ffafcc" />
+
+        <!-- Olhos -->
+        <circle cx="474" cy="278" r="9.5" fill="#1d1e2c" />
+        <circle cx="516" cy="278" r="9.5" fill="#1d1e2c" />
+        <circle cx="477" cy="275" r="3.2" fill="#ffffff" />
+        <circle cx="519" cy="275" r="3.2" fill="#ffffff" />
+
+        <!-- Bochechas -->
+        <ellipse cx="460" cy="292" rx="9" ry="5.5" fill="#ff8fab" opacity="0.85" />
+        <ellipse cx="530" cy="292" rx="9" ry="5.5" fill="#ff8fab" opacity="0.85" />
+
+        <!-- Nariz e boca -->
+        <polygon points="490,288 500,288 495,294" fill="#e56b6f" />
+        <path id="catMouth" d="M 484 298 Q 490 306 495 298 Q 500 306 506 298" fill="none" stroke="#3d2c2e" stroke-width="2.6" stroke-linecap="round" />
+
+        <!-- Bigodes -->
+        <line x1="436" y1="283" x2="462" y2="286" stroke="#3d2c2e" stroke-width="1.6" stroke-linecap="round" />
+        <line x1="436" y1="293" x2="462" y2="292" stroke="#3d2c2e" stroke-width="1.6" stroke-linecap="round" />
+        <line x1="528" y1="286" x2="554" y2="283" stroke="#3d2c2e" stroke-width="1.6" stroke-linecap="round" />
+        <line x1="528" y1="292" x2="554" y2="293" stroke="#3d2c2e" stroke-width="1.6" stroke-linecap="round" />
+
+        <!-- Gorro de Papai Noel -->
+        <polygon points="462,242 528,242 512,184" fill="#d90429" />
+        <rect x="456" y="233" width="78" height="17" rx="8.5" fill="#ffffff" />
+        <circle cx="514" cy="184" r="11" fill="#ffffff" />
+      </g>
+    </svg>
+  </main>
+
+  <footer class="controls">
+    <button class="primary" id="meowBtn">🐱 Miar & Acenar</button>
+    <button id="lightsBtn">💡 Luzes: Festa</button>
+    <button id="snowBtn">❄️ Neve: Suave</button>
+    <button id="musicBtn">🎵 Música: Off</button>
+    <button class="install-btn" id="installBtn">📲 Instalar App</button>
+  </footer>
+
+  <script>
+    // --- SERVICE WORKER & INSTALAÇÃO PWA ---
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    // --- LUZES DA ÁRVORE ---
+    const lightPoints = [
+      [210, 110], [186, 142], [234, 142],
+      [165, 185], [210, 178], [255, 185],
+      [142, 240], [188, 232], [232, 232], [278, 240],
+      [120, 300], [168, 292], [210, 302], [252, 292], [300, 300],
+      [98, 362], [152, 354], [210, 364], [268, 354], [322, 362]
+    ];
+    const palettes = {
+      Festa: ['#ff0055', '#ffbe0b', '#00f5d4', '#ff5400', '#8338ec', '#38b000'],
+      Cascata: ['#00bbf9', '#00f5d4', '#fee440', '#f15bb5'],
+      Dourado: ['#ffd166', '#fff3b0', '#fcbf49', '#f77f00'],
+      Turbo: ['#ff0055', '#00f5d4', '#ffbe0b', '#ff5400', '#38b000']
+    };
+    const modeNames = Object.keys(palettes);
+    let currentLightMode = 0;
+    let lightTick = 0;
+
+    const lightsContainer = document.getElementById('treeLights');
+    const bulbElements = lightPoints.map(([cx, cy]) => {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', cx);
+      c.setAttribute('cy', cy);
+      c.setAttribute('r', '7');
+      lightsContainer.appendChild(c);
+      return c;
+    });
+
+    function animateLights() {
+      const mode = modeNames[currentLightMode];
+      const colors = palettes[mode];
+      bulbElements.forEach((bulb, i) => {
+        let on = true;
+        let color = colors[(i + lightTick) % colors.length];
+        if (mode === 'Festa') {
+          on = (i + lightTick) % 2 === 0;
+        } else if (mode === 'Cascata') {
+          on = (i % 5) === (lightTick % 5);
+        } else if (mode === 'Dourado') {
+          on = ((i * 3 + lightTick) % 3) !== 0;
+        }
+        bulb.setAttribute('fill', color);
+        bulb.setAttribute('r', on ? '8.5' : '5');
+        bulb.setAttribute('opacity', on ? '1' : '0.35');
+        bulb.style.filter = on ? `drop-shadow(0 0 8px ${color})` : 'none';
+      });
+      lightTick++;
+    }
+
+    let lightInterval = setInterval(animateLights, 380);
+    animateLights();
+
+    function cycleLights() {
+      currentLightMode = (currentLightMode + 1) % modeNames.length;
+      const mode = modeNames[currentLightMode];
+      document.getElementById('lightsBtn').textContent = `💡 Luzes: ${mode}`;
+      clearInterval(lightInterval);
+      lightInterval = setInterval(animateLights, mode === 'Turbo' ? 140 : 380);
+      animateLights();
+    }
+
+    document.getElementById('lightsBtn').addEventListener('click', cycleLights);
+    document.getElementById('treeGroup').addEventListener('click', cycleLights);
+
+    // --- NEVE ---
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    let flakes = [];
+    const snowStates = ['Suave', 'Nevasca', 'Off'];
+    let snowIdx = 0;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function buildFlakes(count) {
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 3 + 1.5,
+        v: Math.random() * 1.6 + 0.7,
+        drift: Math.random() * Math.PI * 2
+      }));
+    }
+    buildFlakes(75);
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const state = snowStates[snowIdx];
+      if (state !== 'Off') {
+        const speedMult = state === 'Nevasca' ? 2.4 : 1;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        flakes.forEach((f) => {
+          f.y += f.v * speedMult;
+          f.drift += 0.02;
+          f.x += Math.sin(f.drift) * (state === 'Nevasca' ? 1.5 : 0.5);
+          if (f.y > canvas.height) {
+            f.y = -6;
+            f.x = Math.random() * canvas.width;
+          }
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+
+    document.getElementById('snowBtn').addEventListener('click', () => {
+      snowIdx = (snowIdx + 1) % snowStates.length;
+      const state = snowStates[snowIdx];
+      document.getElementById('snowBtn').textContent = `❄️ Neve: ${state}`;
+      if (state === 'Suave') buildFlakes(75);
+      if (state === 'Nevasca') buildFlakes(190);
+    });
+
+    // --- SOM (MIADO & JINGLE BELLS) ---
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playMeow() {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(790, now + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(380, now + 0.45);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.47);
+    }
+
+    const phrases = [
+      'Miau! Feliz Natal! 🎅',
+      'Boas Festas pra você! ✨',
+      'Ho Ho Miau! 🎄🎁',
+      'Muita paz e alegria! ❤️'
+    ];
+    let phraseIdx = 0;
+    let bubbleTimer = null;
+
+    function triggerCat() {
+      playMeow();
+      const arm = document.getElementById('wavingArm');
+      const bubble = document.getElementById('speechBubble');
+      const speechText = document.getElementById('speechText');
+      speechText.textContent = phrases[phraseIdx];
+      phraseIdx = (phraseIdx + 1) % phrases.length;
+
+      arm.classList.add('fast');
+      bubble.classList.add('show');
+
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => {
+        arm.classList.remove('fast');
+        bubble.classList.remove('show');
+      }, 2200);
+    }
+
+    document.getElementById('meowBtn').addEventListener('click', triggerCat);
+    document.getElementById('catGroup').addEventListener('click', triggerCat);
+
+    // Melodia Jingle Bells
+    const notes = [
+      [659, 0.22], [659, 0.22], [659, 0.44],
+      [659, 0.22], [659, 0.22], [659, 0.44],
+      [659, 0.22], [784, 0.22], [523, 0.3], [587, 0.16], [659, 0.7],
+      [698, 0.22], [698, 0.22], [698, 0.3], [698, 0.16],
+      [698, 0.22], [659, 0.22], [659, 0.22], [659, 0.22],
+      [659, 0.22], [587, 0.22], [587, 0.22], [659, 0.22], [587, 0.44], [784, 0.44]
+    ];
+    let musicPlaying = false;
+    let musicTimeout = null;
+    let notePos = 0;
+
+    function playNextNote() {
+      if (!musicPlaying) return;
+      ensureAudio();
+      const [freq, dur] = notes[notePos];
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.92);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+
+      notePos = (notePos + 1) % notes.length;
+      musicTimeout = setTimeout(playNextNote, dur * 1050);
+    }
+
+    document.getElementById('musicBtn').addEventListener('click', () => {
+      musicPlaying = !musicPlaying;
+      document.getElementById('musicBtn').textContent = musicPlaying ? '🎵 Música: On' : '🎵 Música: Off';
+      if (musicPlaying) {
+        notePos = 0;
+        playNextNote();
+      } else {
+        clearTimeout(musicTimeout);
+      }
+    });
+  </script>
+</body>
+</html>
